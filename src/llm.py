@@ -14,7 +14,7 @@ def get_llm():
         )
 
     llm = ChatGoogleGenerativeAI(
-        model="gemini-4-carbon",
+        model="gemini-helium",
         google_api_key=api_key,
         max_output_tokens=1024,
         thinking_level="medium"
