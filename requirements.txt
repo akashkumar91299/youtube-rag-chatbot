@@ -10,3 +10,5 @@ sentence-transformers
 transformers
 huggingface-hub
 requests
+youtube-transcript-api>=1.2.0
+langchain-google-genai>=4.6.1
