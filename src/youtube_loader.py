@@ -1,12 +1,11 @@
-import os
 import re
-import requests
-import streamlit as st
+from youtube_transcript_api import YouTubeTranscriptApi
+from youtube_transcript_api._errors import TranscriptsDisabled, NoTranscriptFound
 
 
-def extract_video_id(youtube_url: str) -> str:
-    """Extract the video ID from a YouTube URL."""
 
+def extract_video_id(youtube_url: str) -> str: # extracting the video id from url
+    
     patterns = [
         r"(?:v=)([a-zA-Z0-9_-]{11})",
         r"(?:youtu\.be/)([a-zA-Z0-9_-]{11})",
@@ -26,72 +25,31 @@ def extract_video_id(youtube_url: str) -> str:
     raise ValueError("Invalid YouTube URL or video ID.")
 
 
-def fetch_transcript(youtube_url: str) -> str:
-    """Fetch YouTube transcript using YTranscript API."""
-
+def fetch_transcript(youtube_url: str) -> str: # fetch the video transcript
+    
     video_id = extract_video_id(youtube_url)
 
-    # Get API key from local environment
-    api_key = os.getenv("YTRANSCRIPT_API_KEY")
-
-    # Get API key from Streamlit Cloud secrets
-    if not api_key:
-        try:
-            api_key = st.secrets["YTRANSCRIPT_API_KEY"]
-        except Exception:
-            api_key = None
-
-    if not api_key:
-        raise ValueError(
-            "YTRANSCRIPT_API_KEY is not configured."
-        )
-
-    url = "https://ytranscript.com/api/v1/transcript"
-
-    headers = {
-        "Authorization": f"Bearer {api_key}"
-    }
-
-    params = {
-        "videoId": video_id,
-        "lang": "en"
-    }
-
     try:
-        response = requests.get(
-            url,
-            headers=headers,
-            params=params,
-            timeout=30
-        )
+        transcript_list = YouTubeTranscriptApi().fetch(video_id,languages=['en','hi']).to_raw_data()
 
-        if response.status_code != 200:
-            raise ValueError(
-                f"Transcript API error: "
-                f"{response.status_code} - {response.text}"
-            )
-
-        data = response.json()
-
-        segments = data.get("segments", [])
-
-        if not segments:
-            raise ValueError(
-                "No transcript was found for this YouTube video."
-            )
-
-        transcript = " ".join(
-            segment["text"]
-            for segment in segments
-            if segment.get("text")
-        )
+        transcript = " ".join( chunk["text"]for chunk in transcript_list)
 
         if not transcript.strip():
             raise ValueError("Transcript is empty.")
 
         return transcript
 
-    except requests.RequestException as e:
+    except TranscriptsDisabled:
         raise ValueError(
-            f"Unable to connect to transcript service: {str(e)}"
+            "Transcripts are disabled for this YouTube video."
+        )
+
+    except NoTranscriptFound:
+        raise ValueError(
+            "No transcript was found for this YouTube video."
+        )
+
+    except Exception as e:
+        raise ValueError(
+            f"Unable to fetch transcript: {str(e)}"
         )

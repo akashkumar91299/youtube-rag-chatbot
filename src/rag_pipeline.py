@@ -33,26 +33,29 @@ class YouTubeRAG:
                 "chunks": chunks,
         }
 
-    def ask(self, question: str):# Return the best documents
-       
+    def ask(self, question: str):
+
         if self.retriever is None:
             raise ValueError(
-                "Please load a YouTube video first."
-            )
-
-        retrieved_docs = self.retriever.invoke( question)
-        
-        reranked_docs = self.reranker.rerank(
-            query = question,
-            documents=retrieved_docs,
-            top_k=4
-            )
-
-        context = "\n\n".join(
-            doc.page_content
-            for doc in reranked_docs
+            "Please load a YouTube video first."
         )
 
+        # Retrieve relevant documents
+        retrieved_docs = self.retriever.invoke(question)
+
+        # Rerank documents
+        reranked_docs = self.reranker.rerank(
+            query=question,
+            documents=retrieved_docs,
+            top_k=4
+        )
+
+        # Prepare context
+        context = "\n\n".join(
+            doc.page_content for doc in reranked_docs
+        )
+
+        # Format RAG prompt
         prompt = get_rag_prompt()
 
         formatted_prompt = prompt.format(
@@ -60,11 +63,28 @@ class YouTubeRAG:
             question=question
         )
 
-        response = self.llm.invoke(
-            formatted_prompt
-        )
+        # Generate answer using Gemini
+        response = self.llm.invoke(formatted_prompt)
+
+        # Extract only readable text from Gemini response
+        content = response.content
+
+        if isinstance(content, str):
+            answer = content.strip()
+
+        elif isinstance(content, list):
+            answer = "\n".join(
+                item["text"]
+                for item in content
+                if isinstance(item, dict)
+                and item.get("type") == "text"
+                and isinstance(item.get("text"), str)
+            ).strip()
+
+        else:
+            answer = str(content)
 
         return {
-            "answer": response.content,
-            "sources": retrieved_docs,
+            "answer": answer,
+            "sources": reranked_docs,
         }

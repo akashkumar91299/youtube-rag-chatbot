@@ -2,8 +2,7 @@ from langchain_core.documents import Document
 from langchain_text_splitters import RecursiveCharacterTextSplitter
 
 
-def create_chunks(transcript: str): # Convert transcript into LangChain documents and split them into smaller chunks.
-    
+def create_chunks(transcript: str): 
     document = Document(
         page_content=transcript,
         metadata={

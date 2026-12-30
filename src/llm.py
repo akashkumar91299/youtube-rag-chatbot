@@ -1,31 +1,23 @@
 import os
-
 from dotenv import load_dotenv
-from langchain_huggingface import HuggingFaceEndpoint,ChatHuggingFace
+from langchain_google_genai import ChatGoogleGenerativeAI
 
 load_dotenv()
 
-def get_llm():
-  
-    HF_TOKEN = os.getenv("HF_TOKEN")
 
-    if not HF_TOKEN:
+def get_llm():
+    api_key = os.getenv("GEMINI_API_KEY")
+
+    if not api_key:
         raise ValueError(
-            "api  is missing. "
-            "Please add it to your .env file."
+            "GEMINI_API_KEY is missing from your .env file."
         )
 
-    llm = HuggingFaceEndpoint(
-        repo_id="openai/gpt-oss-120b",
-        task="text-generation",
-        huggingfacehub_api_token=HF_TOKEN,
-        max_new_tokens=512,
+    llm = ChatGoogleGenerativeAI(
+        model="gemini-3.8-flash",
+        google_api_key=api_key,
         temperature=0.2,
-        do_sample=True
+        max_output_tokens=512,
     )
 
-    model = ChatHuggingFace(
-        llm=llm
-    )
-
-    return model
+    return llm
