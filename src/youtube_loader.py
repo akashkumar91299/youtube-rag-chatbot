@@ -30,7 +30,7 @@ def fetch_transcript(youtube_url: str) -> str: # fetch the video transcript
     video_id = extract_video_id(youtube_url)
 
     try:
-        transcript_list = YouTubeTranscriptApi().fetch(video_id,languages=['en','hi']).to_raw_data()
+        transcript_list = YouTubeTranscriptApi().fetch(video_id,languages=['hi']).to_raw_data()
 
         transcript = " ".join( chunk["text"]for chunk in transcript_list)
 
